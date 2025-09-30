@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Quiz App with Progress Tracking</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 30px;
+    }
+    .quiz-container {
+      max-width: 500px;
+      padding: 20px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+    .question {
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+    .options {
+      list-style: none;
+      padding: 0;
+    }
+    .options li {
+      margin-bottom: 8px;
+    }
+    button {
+      margin-top: 15px;
+      padding: 8px 15px;
+      cursor: pointer;
+    }
+    #leaderboard {
+      margin-top: 25px;
+      padding: 10px;
+      border-top: 2px solid #444;
+    }
+  </style>
+</head>
+<body>
+  <div class="quiz-container">
+    <div id="quiz"></div>
+    <button id="prevBtn">Previous</button>
+    <button id="nextBtn">Next</button>
+    <button id="submitBtn">Submit</button>
+    <button id="resetBtn">Reset</button>
+  </div>
+
+  <div id="leaderboard">
+    <h3>🏆 Leaderboard</h3>
+    <ul id="resultsList"></ul>
+  </div>
+
+  <script>
+    const quizData = [
+      {
+        question: "What is 2 + 2?",
+        options: ["3", "4", "5", "6"],
+        answer: "4"
+      },
+      {
+        question: "Capital of France?",
+        options: ["Berlin", "Madrid", "Paris", "Rome"],
+        answer: "Paris"
+      },
+      {
+        question: "Which language runs in the browser?",
+        options: ["Java", "C", "Python", "JavaScript"],
+        answer: "JavaScript"
+      }
+    ];
+
+    const quizEl = document.getElementById("quiz");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const submitBtn = document.getElementById("submitBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const resultsList = document.getElementById("resultsList");
+
+    let currentQ = 0;
+
+    // Render a question
+    function renderQuestion() {
+      const qData = quizData[currentQ];
+      quizEl.innerHTML = `
+        <div class="question">${qData.question}</div>
+        <ul class="options">
+          ${qData.options.map(opt => `
+            <li>
+              <label>
+                <input type="radio" name="option" value="${opt}">
+                ${opt}
+              </label>
+            </li>
+          `).join("")}
+        </ul>
+      `;
+
+      // Restore saved answer from SessionStorage
+      const savedAnswer = sessionStorage.getItem(`q${currentQ}`);
+      if (savedAnswer) {
+        document.querySelectorAll("input[name='option']").forEach(opt => {
+          if (opt.value === savedAnswer) opt.checked = true;
+        });
+      }
+    }
+
+    // Save answer in SessionStorage
+    function saveAnswer() {
+      const selected = document.querySelector("input[name='option']:checked");
+      if (selected) {
+        sessionStorage.setItem(`q${currentQ}`, selected.value);
+      }
+    }
+
+    // Submit Quiz
+    function submitQuiz() {
+      let score = 0;
+      quizData.forEach((q, i) => {
+        const ans = sessionStorage.getItem(`q${i}`);
+        if (ans === q.answer) score++;
+      });
+
+      // Save result in LocalStorage leaderboard
+      const username = prompt("Enter your name:");
+      if (username) {
+        let results = JSON.parse(localStorage.getItem("results")) || [];
+        results.push({ user: username, score });
+        localStorage.setItem("results", JSON.stringify(results));
+        loadLeaderboard();
+        alert(`You scored ${score} / ${quizData.length}`);
+      }
+    }
+
+    // Load leaderboard
+    function loadLeaderboard() {
+      resultsList.innerHTML = "";
+      const results = JSON.parse(localStorage.getItem("results")) || [];
+      results.forEach(r => {
+        const li = document.createElement("li");
+        li.textContent = `${r.user} → ${r.score}`;
+        resultsList.appendChild(li);
+      });
+    }
+
+    // Reset quiz
+    function resetQuiz() {
+      localStorage.removeItem("results");
+      sessionStorage.clear();
+      loadLeaderboard();
+      alert("Quiz & Leaderboard reset!");
+      currentQ = 0;
+      renderQuestion();
+    }
+
+    // Event Listeners
+    nextBtn.addEventListener("click", () => {
+      saveAnswer();
+      if (currentQ < quizData.length - 1) {
+        currentQ++;
+        renderQuestion();
+      }
+    });
+
+    prevBtn.addEventListener("click", () => {
+      saveAnswer();
+      if (currentQ > 0) {
+        currentQ--;
+        renderQuestion();
+      }
+    });
+
+    submitBtn.addEventListener("click", () => {
+      saveAnswer();
+      submitQuiz();
+    });
+
+    resetBtn.addEventListener("click", resetQuiz);
+
+    // Init
+    renderQuestion();
+    loadLeaderboard();
+  </script>
+</body>
+</html>
